@@ -6,6 +6,12 @@ It reads your issue tracker, your git commits, and, if you connect them, your ch
 
 It works on Windows, macOS and Linux, and with any issue tracker that Claude can reach.
 
+## Example
+
+This is what a review looks like in the highlights format. The facts are made-up sample data.
+
+![Example monthly review in the highlights format](docs/example-highlights.png)
+
 ## What you need
 
 - Claude Code (the desktop app or the `claude` command line).
