@@ -23,6 +23,8 @@ It works on Windows, macOS and Linux, and with any issue tracker that Claude can
 
 The setup asks you a few questions: your role, who reads the review, the format, your issue tracker, your git details, the other sources to use, where to save the output, privacy choices, and the schedule. It saves the answers to `~/.config/monthly-accomplishments/config.json`. You can change that file at any time, or run setup again. `config.example.json` in this folder shows every setting.
 
+For the git folders, point to the folders of your repositories, or to a folder that holds only code. Do not point to a large synced drive such as your whole OneDrive or Dropbox. The skill searches every folder under the path you give, and on a large drive this is slow.
+
 ## Use
 
 - `/monthly-accomplishments` makes the review for the current month, up to today.
