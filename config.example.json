@@ -1,0 +1,39 @@
+{
+  "person": {
+    "name": "Alex Example",
+    "title": "Software Engineer",
+    "audience": "My manager and HR, for performance reviews"
+  },
+  "format": "STAR",
+  "language": "English",
+  "show_ticket_ids": true,
+  "tracker": {
+    "type": "jira",
+    "how_to_find_my_work": "assignee = currentUser() in projects ABC and XYZ"
+  },
+  "git": {
+    "author_patterns": ["alex@example.com", "Alex Example"],
+    "repo_roots": ["~/code"]
+  },
+  "sources": {
+    "chat": "slack",
+    "email": true,
+    "documents": true,
+    "meetings": false
+  },
+  "output": {
+    "markdown_dir": "~/Documents/Accomplishments",
+    "docx": true,
+    "connected_docs": { "tool": "", "location": "" },
+    "onenote": { "notebook": "", "section": "" }
+  },
+  "privacy": {
+    "allow_client_names": false,
+    "exclude": []
+  },
+  "schedule": {
+    "enabled": false,
+    "weekend_days": ["Saturday", "Sunday"],
+    "holidays": ["2026-12-25", "2027-01-01"]
+  }
+}
