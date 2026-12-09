@@ -268,7 +268,7 @@ def cmd_render(args):
             sys.exit("The content file has no '{}'.".format(key))
     if not re.fullmatch(r"\d{4}-\d{2}", c["month"]):
         sys.exit("'month' must look like 2026-11.")
-    out_dir = os.path.expanduser(args.out_dir)
+    out_dir = os.path.abspath(os.path.expanduser(args.out_dir))
     os.makedirs(out_dir, exist_ok=True)
     state_dir = os.path.join(out_dir, ".state")
     os.makedirs(state_dir, exist_ok=True)

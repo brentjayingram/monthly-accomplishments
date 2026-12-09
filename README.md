@@ -49,11 +49,13 @@ The skill can work out the last business day of the month itself, using the week
 
 - Claude desktop app: add a scheduled task with cron `0 15 26-31 * *` and the prompt `/monthly-accomplishments --scheduled`. It runs only while the app is open.
 - macOS or Linux: add this line with `crontab -e`:
-  `0 15 26-31 * * cd ~ && claude -p "/monthly-accomplishments --scheduled" >> ~/.config/monthly-accomplishments/last-run.log 2>&1`
+  `0 15 26-31 * * cd ~ && claude -p "/monthly-accomplishments --scheduled" --allowedTools Bash Read Write Edit Glob Grep >> ~/.config/monthly-accomplishments/last-run.log 2>&1`
 - Windows: in a Command Prompt, run
-  `schtasks /create /tn "Monthly accomplishments" /sc monthly /d 26,27,28,29,30,31 /st 15:00 /tr "cmd /c claude -p \"/monthly-accomplishments --scheduled\" >> \"%USERPROFILE%\.config\monthly-accomplishments\last-run.log\" 2>&1"`
+  `schtasks /create /tn "Monthly accomplishments" /sc monthly /d 26,27,28,29,30,31 /st 15:00 /tr "cmd /c claude -p \"/monthly-accomplishments --scheduled\" --allowedTools Bash PowerShell Read Write Edit Glob Grep >> \"%USERPROFILE%\.config\monthly-accomplishments\last-run.log\" 2>&1"`
 
-Scheduled runs cannot stop to ask for permission. Make sure your Claude Code permissions allow the reads and the file writes, for example with `--allowedTools`.
+The macOS, Linux and Windows options need the Claude Code command-line tool (`claude`), signed in. The desktop app alone does not add a `claude` command. Check with `claude --version` in a terminal. Schedulers do not load your normal PATH, so use the full path to `claude`: find it with `command -v claude` (macOS, Linux) or `where claude` (Windows), and put it in place of `claude` above.
+
+Scheduled runs cannot stop to ask for permission, so the commands above allow the tools the skill needs. If you use connectors (issue tracker, chat, email), add their tool names to `--allowedTools` as well, and check that they are connected in the command-line tool, not only in the desktop app. Run the command once by hand first and read the log.
 
 If the computer is off or the app is closed on the last business day, the run is skipped. Run the skill by hand for that month.
 

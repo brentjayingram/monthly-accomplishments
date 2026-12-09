@@ -80,10 +80,23 @@ if (-not $nb) { throw "Notebook '$Notebook' is not open in OneNote." }
 $sec = @($nb.SelectNodes('.//one:Section', $ns)) | Where-Object { $_.name -eq $Section } | Select-Object -First 1
 if (-not $sec) { throw "Section '$Section' was not found in notebook '$Notebook'." }
 
+# OneNote does not change a page's lastModifiedTime reliably when its text
+# changes, so edits are found by comparing a hash of the page text.
+function Get-PageTextHash([string]$id) {
+    $pageXml = ''
+    $on.GetPageContent($id, [ref]$pageXml, 0)
+    [xml]$px = $pageXml
+    $pxns = New-Object Xml.XmlNamespaceManager $px.NameTable
+    $pxns.AddNamespace('one', $nsUri)
+    $text = (@($px.SelectNodes('//one:Outline//one:T', $pxns)) | ForEach-Object { $_.InnerText }) -join "`n"
+    $sha = [Security.Cryptography.SHA256]::Create()
+    return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '')
+}
+
 $stampFile = "$ContentFile.onenote-stamp"
 $existing = @($sec.SelectNodes('one:Page', $ns)) | Where-Object { $_.name -eq $title } | Select-Object -First 1
 if ($existing) {
-    $unedited = (Test-Path $stampFile) -and ((Get-Content -Raw $stampFile).Trim() -eq [string]$existing.lastModifiedTime)
+    $unedited = (Test-Path $stampFile) -and ((Get-Content -Raw $stampFile).Trim() -eq (Get-PageTextHash $existing.ID))
     if (-not $unedited) {
         Write-Output "kept: OneNote page '$title' exists and was edited by hand (or was not made by this script). Nothing changed."
         return
@@ -127,7 +140,7 @@ $pageXml = @"
   <one:QuickStyleDef index="0" name="PageTitle" fontColor="automatic" highlightColor="automatic" font="Calibri Light" fontSize="20.0" spaceBefore="0.0" spaceAfter="0.0" />
   <one:QuickStyleDef index="1" name="p" fontColor="automatic" highlightColor="automatic" font="Calibri" fontSize="11.0" spaceBefore="0.0" spaceAfter="0.0" />
   <one:QuickStyleDef index="2" name="h2" fontColor="#2E75B5" highlightColor="automatic" font="Calibri" fontSize="14.0" spaceBefore="0.8" spaceAfter="0.3" />
-  <one:Title><one:OE quickStyleIndex="0"><one:T><![CDATA[$title]]></one:T></one:OE></one:Title>
+  <one:Title><one:OE quickStyleIndex="0"><one:T><![CDATA[$(ConvertTo-OneNoteHtml $title)]]></one:T></one:OE></one:Title>
   <one:Outline><one:OEChildren>$($body.ToString())</one:OEChildren></one:Outline>
 </one:Page>
 "@
@@ -142,14 +155,7 @@ if ($existing) {
 }
 $on.UpdatePageContent($pageXml)
 
-Start-Sleep -Seconds 2
-$after = ''
-$on.GetHierarchy($sec.ID, 4, [ref]$after)
-[xml]$a = $after
-$ans = New-Object Xml.XmlNamespaceManager $a.NameTable
-$ans.AddNamespace('one', $nsUri)
-$node = $a.SelectSingleNode("//one:Page[@ID='$pageId']", $ans)
-if ($node) { Set-Content -Encoding ascii -Path $stampFile -Value $node.lastModifiedTime }
+Set-Content -Encoding ascii -Path $stampFile -Value (Get-PageTextHash $pageId)
 
 $status = if ($existing) { 'updated' } else { 'created' }
 Write-Output "${status}: OneNote page '$title' in $Notebook > $Section."

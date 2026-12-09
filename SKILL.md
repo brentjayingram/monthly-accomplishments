@@ -9,7 +9,7 @@ Build a review of one month of the user's work, grouped into milestones, and sav
 
 Paths in this file:
 - SKILL_DIR is the folder that holds this SKILL.md.
-- CONFIG is `~/.config/monthly-accomplishments/config.json`. On Windows, `~` is `%USERPROFILE%`.
+- CONFIG is `~/.config/monthly-accomplishments/config.json`. On Windows, `~` is `%USERPROFILE%`. Paths in CONFIG can start with `~`: replace it with the full home folder path before you use a path with a file tool or in a command.
 - PY is the Python 3 command: `python3` on macOS and Linux; on Windows, `py -3`, else `python`. Check it once with `<PY> --version`. If no Python 3.8+ is found, see "No Python" in step 7.
 
 ## Ground rules
@@ -23,7 +23,7 @@ Paths in this file:
 
 Read the arguments the user gave.
 - "setup", or CONFIG does not exist: do step 2 (setup) first. In scheduled mode with no CONFIG, stop and report "Run /monthly-accomplishments setup first."
-- "--scheduled": scheduled mode. Do not ask the user anything. Run `<PY> "<SKILL_DIR>/scripts/accomplishments.py" check-date`. If `is_last_business_day` is false, stop and reply only "Not the last business day of the month. Nothing to do."
+- "--scheduled": scheduled mode. Do not ask the user anything. Check for CONFIG first (see above). Then run `<PY> "<SKILL_DIR>/scripts/accomplishments.py" check-date`. It uses today's date and reads the weekend days and holidays from CONFIG. If `is_last_business_day` is false, stop and reply only "Not the last business day of the month. Nothing to do."
 - A month (for example "2026-11", "Nov 2026", "last month"): use it as MONTH.
 - No month: use the current month. In scheduled mode, always the current month.
 
@@ -64,7 +64,11 @@ Use each source that is set in CONFIG and works. If a source fails or is not con
    - GitLab: `glab issue list --assignee=@me --closed` and `glab mr list --author=@me --merged`, then keep items closed in the month.
    - Azure DevOps: WIQL `[System.AssignedTo] = @Me AND [Microsoft.VSTS.Common.ClosedDate] >= '<START>'`.
    - Any other tracker: find the equivalent "assigned to me, completed in the month" query.
-2. Git. For each repository under the folders in CONFIG: `git fetch -q` (ignore failures), then `git log --all --since=<START> --until=<END> --author="<pattern>" --date=short --format="%ad %s"`. Use one `--author` per pattern. Skip merge commits when you read the subjects. Count commits per repository.
+2. Git. For each repository under the folders in CONFIG: `git fetch -q` (ignore failures), then run one command with every author pattern:
+   `git log --all --no-merges --since-as-filter=<START> --until=<END> --author="<pattern 1>" --author="<pattern 2>" --date=short --format="%h %ad %s"`
+   - Use `--since-as-filter`, not `--since`. With `--since`, git stops at the first older commit it meets, so a rebased or imported commit can hide the whole month and give an empty result with no error. `--since-as-filter` needs git 2.37 or later (`git --version`). With an older git, leave out the start date and drop the lines dated before START yourself.
+   - If the result is empty but you expected work, run `git log --all -5 --format="%h %ad %an %s" --date=short` to check the author name and dates before you report "no commits".
+   - Count each commit hash once. Leave personal commits (for example notes to self or appointments) out of the review and the count.
 3. Chat. Search the user's own messages from START to END, page through all results, and read the full text of the useful ones. Also search messages to the user with words such as "thanks", "great", "appreciate" for praise about their work.
 4. Email. Search the user's Sent Items from START to END. Skip meeting replies and personal email. Read the full text of status reports, summaries and findings.
 5. Documents. Search for documents the user wrote or changed in the month (reports, designs, guides, weekly summaries). Read the ones that describe work.
@@ -75,6 +79,8 @@ Use each source that is set in CONFIG and works. If a source fails or is not con
 Apply these to everything you write:
 - Leave out personal and social messages, health, family, benefits, pay, performance issues of other people, and HR topics.
 - Leave out secrets and identifiers: passwords, keys, tokens, account numbers or IDs, IP addresses, internal hostnames and URLs.
+- Leave out money figures about the business or clients: contract values, prices, revenue and budgets. Measures of the work (time saved, latency, cost cut by a percentage, issues closed) are fine.
+- These rules apply to every source, including commit messages, ticket titles and file names.
 - Do not name clients, customers or patients unless CONFIG allows client names. Write "a pilot client" or "a large customer" instead. Never include patient or personal health information.
 - Name coworkers only when it explains the work (for example "approved by my manager"). Prefer roles to names.
 - Leave out anything listed in CONFIG `privacy.exclude`.
@@ -88,13 +94,15 @@ For each milestone, by format:
 - CAR: `challenge`, `action`, `result`, written the same way.
 - highlights: `points` (2 to 4 short items: what was delivered and why it mattered).
 
+Write `situation`, `task` and `result` only from what the sources say. Short sources, such as commit subjects alone, often do not say why the work was needed or what it changed. Then keep the situation to the facts you have (for example "The service had no rate limiter.") and do not guess the reason, the old state or the impact. If most milestones have no known situation or result, use the highlights format for this month and say why in the summary.
+
 Also write a `summary` of one or two sentences for the month, with the number of issues closed when known.
 
 Style: plain, simple English (or the user's language); short sentences; active voice; first person ("I built"); no filler or praise words such as "successfully" or "seamlessly"; explain each technical term in a few words the first time when the reader is not technical. Put code and resource names in `backticks`, and use few of them.
 
 ## 7. Save the output
 
-1. Write the content JSON (UTF-8) to `<markdown_dir>/.data/<MONTH_ID>.json`:
+1. Write the content JSON (UTF-8) to `<markdown_dir>/.data/<MONTH_ID>.json`, with `~` replaced by the home folder. Create the `.data` folder if it does not exist:
    `{"month": "<MONTH_ID>", "title": "<TITLE>", "summary": "...", "format": "STAR", "items": [{"name": "...", "situation": "...", "task": "...", "action": ["..."], "result": ["..."]}], "footer": "Draft made by Claude from <sources used> on <date>. Review before sharing."}`
 2. Run `<PY> "<SKILL_DIR>/scripts/accomplishments.py" render --content "<the JSON path>" --out-dir "<markdown_dir>"`, and add `--docx` if CONFIG asks for Word. The script writes `<MONTH_ID>.md` (and `.docx`). If the user edited an earlier file for this month, the script keeps it and writes `<MONTH_ID>.new.md` next to it instead. Report that.
 3. Connected docs tool (if set in CONFIG): find the page titled TITLE in the location from CONFIG. If none exists, create it with the same content. If one exists, do not overwrite it; add the new version as a separate page titled "TITLE (update <date>)", unless the tool shows the page was not edited since you made it.
@@ -112,8 +120,8 @@ The skill decides the exact day itself (`check-date`), so the scheduler only nee
 
 - Claude desktop app: create a scheduled task with cron `0 15 26-31 * *` and the prompt `/monthly-accomplishments --scheduled`. Tell the user it runs only while the app is open; a run missed until the next month's first day will skip, so they should run the skill by hand then.
 - macOS or Linux (cron): add with `crontab -e`:
-  `0 15 26-31 * * cd ~ && claude -p "/monthly-accomplishments --scheduled" >> ~/.config/monthly-accomplishments/last-run.log 2>&1`
+  `0 15 26-31 * * cd ~ && claude -p "/monthly-accomplishments --scheduled" --allowedTools Bash Read Write Edit Glob Grep >> ~/.config/monthly-accomplishments/last-run.log 2>&1`
 - Windows (Task Scheduler): in a Command Prompt, run
-  `schtasks /create /tn "Monthly accomplishments" /sc monthly /d 26,27,28,29,30,31 /st 15:00 /tr "cmd /c claude -p \"/monthly-accomplishments --scheduled\" >> \"%USERPROFILE%\.config\monthly-accomplishments\last-run.log\" 2>&1"`
+  `schtasks /create /tn "Monthly accomplishments" /sc monthly /d 26,27,28,29,30,31 /st 15:00 /tr "cmd /c claude -p \"/monthly-accomplishments --scheduled\" --allowedTools Bash PowerShell Read Write Edit Glob Grep >> \"%USERPROFILE%\.config\monthly-accomplishments\last-run.log\" 2>&1"`
 
-For `claude -p` runs, tell the user that tool permissions must allow the reads in step 4 and the writes in step 7 without asking, for example with `--allowedTools` or their settings. Show them the exact command; do not change their permission settings yourself.
+The cron and Task Scheduler options need the Claude Code command-line tool, signed in; the desktop app alone does not add a `claude` command. Check with `claude --version`, and use its full path (`command -v claude` or `where claude`) in the scheduler, because schedulers do not load the normal PATH. For `claude -p` runs, tell the user that tool permissions must allow the reads in step 4 and the writes in step 7 without asking, for example with `--allowedTools` or their settings. Show them the exact command; do not change their permission settings yourself.
